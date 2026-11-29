@@ -154,6 +154,44 @@ test('onboarding stays reachable on small screens and recovers a denied clipboar
  await page.screenshot({path:'test-results/studio-onboarding-mobile.png'});
 });
 
+test('scene search reaches offscreen matches and keeps the query when returning from playback',async({page})=>{
+ await page.goto('/tests/preview/fixture.html?mode=library');
+ const search=page.getByRole('searchbox',{name:'Search scenes'});
+ const scroller=page.getByRole('region',{name:'Scenes',exact:true});
+ await scroller.evaluate(node=>node.scrollTop=600);
+ await search.fill('  SCENE-30  ');
+ await expect(page.getByRole('status')).toHaveText('1 match');
+ await expect(scroller.locator('[data-scene-id]')).toHaveCount(1);
+ await expect.poll(()=>scroller.evaluate(node=>node.scrollTop)).toBe(0);
+ const result=scroller.getByRole('link',{name:/Scene 30/});
+ await expect(result).toBeInViewport();
+ await result.click();
+ await expect(page.getByRole('heading',{name:'Scene 30',exact:true})).toBeVisible();
+ await page.getByRole('link',{name:'Back to scenes',exact:true}).click();
+ await expect(search).toHaveValue('  SCENE-30  ');
+ await expect(result).toBeVisible();
+
+ await page.setViewportSize({width:390,height:844});
+ await search.fill('existing host');
+ await expect(page.getByRole('status')).toHaveText('30 matches');
+ await search.fill('does not exist');
+ await expect(page.getByRole('heading',{name:'No matching scenes'})).toBeVisible();
+ await page.getByRole('button',{name:'Clear search'}).click();
+ await expect(search).toBeFocused();
+ await expect(search).toHaveValue('');
+ await expect(page.getByText('30 perspectives',{exact:true})).toBeVisible();
+
+ await page.setViewportSize({width:667,height:320});
+ await search.fill('Scene 30');
+ await expect(result).toBeInViewport();
+ await expect(page.locator('.velora-library-hint')).toBeHidden();
+ const searchBox=(await search.boundingBox())!;
+ const resultBox=(await result.boundingBox())!;
+ expect(resultBox.y+resultBox.height/2).toBeGreaterThan(searchBox.y+searchBox.height);
+ await search.press('Escape');
+ await expect(search).toHaveValue('');
+});
+
 test('catalog retains native scroll, static thumbnails, centered endpoints and scene back navigation',async({page})=>{
  await page.goto('/tests/preview/fixture.html?mode=library');
  const scroller=page.getByRole('region',{name:'Scenes',exact:true});
