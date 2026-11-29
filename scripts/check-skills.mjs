@@ -8,7 +8,7 @@ const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 const cliVersion = pkg.version;
 
 const VELORA_SKILLS = [
-  'velora', 'velora-init', 'velora-composition', 'velora-scenes', 'velora-render',
+  'velora', 'velora-install', 'velora-init', 'velora-composition', 'velora-scenes', 'velora-render',
   'velora-gsap', 'velora-threejs', 'velora-ewmotion', 'velora-typography',
   'velora-transitions', 'velora-audio', 'velora-export', 'velora-debug',
   'velora-performance', 'velora-verify', 'velora-templates', 'velora-cinematography',

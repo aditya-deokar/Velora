@@ -13,6 +13,7 @@ commands:
 - doctor
 - prompts
 related-skills:
+- velora-install
 - velora-launch
 - velora-templates
 - velora-cinematography
@@ -45,6 +46,7 @@ Load this skill first for every Velora request. Routing is progressive: read the
 
 | Intent (what the person says) | Skill chain, in order | Start with |
 |---|---|---|
+| Install Velora, check prerequisites, first-time agent setup | `velora-install` → `velora-init` | `npx velora doctor --json` |
 | Launch film, announcement, feature drop, changelog, Product Hunt | `velora-launch` → `velora-templates` → `velora-editing` → `velora-render` | `velora prompts show --id launch-film --json` |
 | "Make my page / dashboard cinematic", one hero shot of real UI | `velora-templates` → `velora-cinematography` | `velora templates ls --json` |
 | Website hero loop, landing-page background video | `velora-launch` → `velora-templates` → `velora-export` | `velora prompts show --id website-hero-loop --json` |
@@ -117,6 +119,7 @@ Run `velora skills install --dir <path> --json` to copy this library into an age
 
 ## Prerequisites
 
+- `@adityadeokar/velora` installed in the project (`npm install @adityadeokar/velora`); if missing, follow `velora-install` first.
 - Node `>=22.12.0`, FFmpeg on `PATH`, Playwright Chromium installed.
 - Velora installed in the host project; `velora doctor --json` passes.
 - The app dev server running on a loopback origin for preview and capture.

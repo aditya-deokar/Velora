@@ -16,6 +16,7 @@ commands:
 - studio
 related-skills:
 - velora
+- velora-install
 - velora-composition
 - velora-debug
 not-for: Composition authoring, scene motion design, or render tuning; use velora-composition, velora-scenes, or velora-render for those tasks.
@@ -115,6 +116,7 @@ Expected: `velora init --json` reports `changed` plus the `VELORA.md` handoff pr
 ## Related Skills
 
 - `velora`: root index and `velora skills install --dir <path> --json`.
+- `velora-install`: guided installation of `@adityadeokar/velora`, prerequisites, and agent workflow.
 - `velora-composition`: scene catalog via `velora scenes --json` once setup passes.
 - `velora-debug`: `velora doctor --json` and `velora validate --json` diagnostics.
 

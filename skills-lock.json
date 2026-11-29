@@ -138,14 +138,21 @@
       "sourceType": "local",
       "skillPath": "skills/velora/SKILL.md",
       "version": "0.1.2",
-      "computedHash": "2f025501f2d2988470f2ba5f0162a87776521813dba9a6fe52388c65acf997b5"
+      "computedHash": "434c169e13dd6c68ec75d84042c7cdc48f04602c46b27e8f47fbf54694e31c39"
+    },
+    "velora-install": {
+      "source": "local",
+      "sourceType": "local",
+      "skillPath": "skills/velora-install/SKILL.md",
+      "version": "0.1.2",
+      "computedHash": "aaa0bba86f0489ed116d355ae8e99e3e5b557dc3c4a83d5a9f98b57192df8e7c"
     },
     "velora-init": {
       "source": "local",
       "sourceType": "local",
       "skillPath": "skills/velora-init/SKILL.md",
       "version": "0.1.2",
-      "computedHash": "42f157c065a9dff4bc5e2b5bef2ea65d5bebcf76a98f1db047291135bb6ab447"
+      "computedHash": "d327aeae3fef3ccf0294350ab7bf2f3b227faaa59ec893646863ee840cf12296"
     },
     "velora-composition": {
       "source": "local",

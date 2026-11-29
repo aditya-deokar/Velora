@@ -11,7 +11,7 @@ import { CLI_COMMANDS } from "../core/cli-schema";
  * installed-vs-source drift.
  */
 export const VELORA_SKILL_NAMES = Object.freeze([
-  "velora", "velora-init", "velora-composition", "velora-scenes", "velora-render",
+  "velora", "velora-install", "velora-init", "velora-composition", "velora-scenes", "velora-render",
   "velora-gsap", "velora-threejs", "velora-ewmotion", "velora-typography",
   "velora-transitions", "velora-audio", "velora-export", "velora-debug",
   "velora-performance", "velora-verify", "velora-templates", "velora-cinematography",
