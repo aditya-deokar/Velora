@@ -93,6 +93,37 @@ test('scene cover fills every viewport and the bottom backdrop progressively blu
  await expect.poll(async()=>(await contrast())[2]).toBeGreaterThan(150);
 });
 
+test('scene viewer keeps the scrubber and one keyboard-accessible panel within a narrow screen',async({page})=>{
+ await page.setViewportSize({width:320,height:568});
+ await page.goto('/tests/preview/fixture.html?mode=library&velora-scene=scene-01');
+ const controls=page.locator('footer[aria-label="Scene controls"]');
+ const seek=controls.getByRole('slider',{name:'Scene time'});
+ await seek.fill('4000');
+ await expect(seek).toHaveCSS('--velora-progress','50%');
+ await expect(controls.getByTestId('scene-time')).toHaveText('0:04 / 0:08');
+ await expect(controls.getByRole('link',{name:'Back to scenes'})).toBeInViewport();
+ const guides=controls.locator('.velora-guides summary');
+ const exportTrigger=controls.locator('.velora-export summary');
+ const framing=controls.getByRole('group',{name:'Framing guides'});
+ await guides.focus();
+ await page.keyboard.press('Enter');
+ const thirds=framing.getByRole('checkbox',{name:'Rule of thirds'});
+ await expect(thirds).toBeFocused();
+ await page.keyboard.press('Space');
+ await expect(thirds).toBeChecked();
+ await page.keyboard.press('Escape');
+ await expect(framing).toHaveCount(0);
+ await expect(guides).toBeFocused();
+ await page.keyboard.press('Enter');
+ await expect(framing).toBeVisible();
+ await exportTrigger.click();
+ await expect(framing).toHaveCount(0);
+ await expect(controls.getByRole('combobox',{name:'Export frame rate'})).toBeFocused();
+ await page.keyboard.press('Escape');
+ await expect(exportTrigger).toBeFocused();
+ expect(await controls.locator('.velora-controls').evaluate(node=>node.scrollWidth)).toBeLessThanOrEqual(300);
+});
+
 test('onboarding stays reachable on small screens and recovers a denied clipboard',async({page})=>{
  await page.addInitScript(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:async(text:string)=>{if(!(window as any).copiedPrompt){(window as any).copiedPrompt=text;throw new Error('Denied')}(window as any).copiedPrompt=text;}}}));
  await page.goto('/');

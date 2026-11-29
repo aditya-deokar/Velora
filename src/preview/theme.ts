@@ -37,9 +37,9 @@ ${studioTheme}
 .velora-stage-chip output{max-width:42ch;overflow-wrap:anywhere}
 .velora-title{font-size:15px;font-weight:600;letter-spacing:-.2px;color:#fff;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .velora-control{appearance:none;box-sizing:border-box;border:1px solid #ffffff30;border-radius:999px;padding:11px 18px;background:#242424;color:#fff;font:500 13px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:9px;white-space:nowrap;min-height:44px;flex-shrink:0;transition:background .15s;box-shadow:none}
-.velora-control:hover{background:#3a3a3a}.velora-control:disabled{opacity:.45;cursor:default}
-.velora-control:focus-visible,.velora-timeline:focus-visible,.velora-export-panel select:focus-visible,[data-velora-error] button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-.velora-primary{background:#fff;color:#111;border-color:transparent}.velora-primary:hover{background:#e5e5e5}
+.velora-control:hover:where(:not(:disabled)){background:#353538}.velora-control:disabled{opacity:.45;cursor:default}
+.velora-control:focus-visible,.velora-timeline:focus-visible,.velora-chrome :is(select,input[type=checkbox]):focus-visible,[data-velora-error] button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.velora-primary{background:#fff;color:#111;border-color:transparent}.velora-primary:hover:where(:not(:disabled)){background:#e5e5e5}
 .velora-icon{width:44px;padding:12px}.velora-control svg{width:17px;height:17px;flex:none}
 .velora-dock{display:flex;align-items:center;gap:12px;width:100%;flex-shrink:0}
 .velora-timeline{appearance:none;min-width:30px;flex:1;height:44px;margin:0;border-radius:999px;accent-color:#fff;cursor:pointer;background:transparent}
@@ -61,7 +61,7 @@ ${studioTheme}
 .velora-empty-symbol{display:inline-flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:26px;background:#202020;color:#fff;font-size:30px}
 .velora-onboarding{flex-shrink:0}.velora-onboarding summary,.velora-export summary{list-style:none}.velora-onboarding summary::-webkit-details-marker,.velora-export summary::-webkit-details-marker{display:none}
 .velora-export-slot:empty{display:none}
-.velora-export-panel{margin-left:auto;width:min(350px,100%);box-sizing:border-box;padding:22px;background:#202020;border:1px solid #ffffff30;border-radius:24px;white-space:normal;overflow-wrap:anywhere}
+.velora-export-panel{margin-left:auto;width:min(350px,100%);box-sizing:border-box;padding:22px;background:#202020;border:1px solid #ffffff30;border-radius:24px;white-space:normal;overflow-wrap:anywhere;box-shadow:0 10px 28px #0006}
 .velora-export-panel p{color:#d4d4d4;line-height:1.6;margin:8px 0 16px}.velora-export-panel label{display:flex;align-items:center;justify-content:space-between;margin-top:8px}.velora-export-panel select{border:1px solid #ffffff40;background:#333;color:#fff;padding:9px 14px;border-radius:999px;font:inherit;margin-left:12px;min-height:44px;max-width:100%}
 .velora-export-panel code{display:block;background:#111;color:#eee;font-size:11px;padding:14px;border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap;margin:16px 0}
 [data-velora-preview] [data-velora-diagnostics]{display:none}
@@ -84,7 +84,81 @@ ${studioTheme}
 .velora-strip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.35}.velora-strip span{position:relative}
 .velora-strip i{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none}
 .velora-strip b{position:absolute;bottom:0;width:1px;height:8px;background:#ffd166;pointer-events:none}
+
+/* Playback chrome stays outside the full-bleed scene and capture surface. */
+[data-velora-viewer] .velora-footer::before{
+  content:"";position:absolute;inset:-36px 0 0;max-width:1100px;margin-inline:auto;pointer-events:none;
+  background:radial-gradient(ellipse 68% 100% at 50% 100%,#000e 36%,#000b 68%,transparent);
+  -webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent);
+  mask-image:linear-gradient(to right,transparent,#000 14%,#000 86%,transparent);
+}
+[data-velora-viewer] .velora-controls{position:relative;gap:8px;color-scheme:dark}
+[data-velora-viewer] .velora-header,[data-velora-viewer] .velora-heading{flex-wrap:nowrap}
+[data-velora-viewer] .velora-heading{gap:12px}
+[data-velora-viewer] .velora-title{flex-basis:auto;font-size:16px;letter-spacing:-.025em;text-shadow:0 1px 4px #000}
+[data-velora-viewer] .velora-back{gap:5px;padding-inline:11px 15px}
+[data-velora-viewer] .velora-back svg{width:15px;height:15px}
+[data-velora-viewer] .velora-header-tools{gap:7px}
+[data-velora-viewer] .velora-header-tools .velora-control{padding-inline:14px}
+[data-velora-viewer] .velora-dock{
+  box-sizing:border-box;gap:9px;padding:4px 13px 4px 4px;border:1px solid #ffffff24;border-radius:999px;
+  background:rgb(16 16 18 / .84);box-shadow:0 4px 18px #0005,inset 0 1px 0 #ffffff0b;
+}
+[data-velora-viewer] .velora-dock .velora-icon{padding:0}
+[data-velora-viewer] .velora-timeline::-webkit-slider-runnable-track{
+  background:linear-gradient(to right,#f5f5f7 var(--velora-progress),#606065 var(--velora-progress));
+}
+[data-velora-viewer] .velora-timeline::-moz-range-track{background:#606065}
+[data-velora-viewer] .velora-timeline::-moz-range-progress{height:4px;border-radius:999px;background:#f5f5f7}
+[data-velora-viewer] .velora-timeline::-webkit-slider-thumb{box-shadow:0 1px 5px #0009}
+[data-velora-viewer] .velora-timeline::-moz-range-thumb{box-shadow:0 1px 5px #0009}
+[data-velora-viewer] .velora-time{min-width:0;text-align:right}
+[data-velora-viewer] .velora-time span{color:#bdbdc3}
+[data-velora-viewer] .velora-preview-meta{justify-content:space-between;gap:6px 16px;padding-inline:4px}
+.velora-preview-credit{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;text-shadow:0 1px 4px #000}
+[data-velora-viewer] .velora-preview-meta:not(:has(.velora-stage-chip)){justify-content:center}
+[data-velora-viewer] .velora-stage-chip{max-width:100%;color:#ceced4;text-shadow:0 1px 4px #000}
+[data-velora-viewer] .velora-stage-chip select{padding:0 6px;border-color:#ffffff38;border-radius:999px;background:#242426;color:#efeff2;font:inherit}
+[data-velora-viewer] .velora-stage-chip .velora-control{min-height:28px;padding:4px 9px;font-size:11px}
+[data-velora-viewer] .velora-guides-panel{
+  position:static;width:min(288px,100%);margin-left:auto;gap:6px;padding:14px 16px;box-shadow:0 10px 28px #0006;
+}
+[data-velora-viewer] .velora-guides-panel label{min-height:28px}
+[data-velora-viewer] .velora-guides-panel input{width:16px;height:16px;margin:0;accent-color:#efeff2}
+[data-velora-viewer] .velora-guides:is([open],[data-active]) summary{border-color:#ffffff68}
+[data-velora-viewer] .velora-export-panel{padding:16px 18px}
+[data-velora-viewer] .velora-export-panel label{display:grid;grid-template-columns:1fr minmax(0,1.5fr);gap:8px}
+[data-velora-viewer] .velora-export-panel select{min-width:0;margin-left:0;padding-inline:10px}
+[data-velora-viewer] .velora-export-panel p:last-child{margin-bottom:0}
+[data-velora-viewer] .velora-status:has(code){flex-wrap:wrap;text-align:center;margin:0}
+
 @media(max-width:700px){.velora-footer{padding:12px max(10px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}.velora-controls{gap:10px;max-height:calc(100dvh - 24px - env(safe-area-inset-bottom))}.velora-header{gap:8px}.velora-heading{flex-wrap:wrap;gap:8px}.velora-title{flex-basis:100%;font-size:13px}.velora-control{padding:10px 14px}.velora-icon{padding:12px}.velora-dock{gap:8px}.velora-time{min-width:76px;font-size:11px}.velora-empty h1{font-size:30px}}
+@media(max-width:700px){
+  .velora-header{flex-wrap:wrap}.velora-header-tools{margin-inline-start:auto}
+  .velora-aside:not([data-collapsed]){bottom:auto;max-height:40dvh}
+  [data-velora-preview]:has(>.velora-aside:not([data-collapsed])) .velora-footer{z-index:4;padding-right:max(10px,env(safe-area-inset-right))}
+  [data-velora-viewer] .velora-footer::before{background:linear-gradient(transparent,#000b 40%,#000e);-webkit-mask-image:none;mask-image:none}
+}
+@media(max-width:540px){
+  [data-velora-viewer] .velora-header{display:grid;grid-template-columns:minmax(0,1fr) auto}
+  [data-velora-viewer] .velora-heading{display:contents}
+  [data-velora-viewer] .velora-back{grid-column:1;grid-row:1;justify-self:start;width:44px;padding:0}
+  [data-velora-viewer] .velora-back-label{display:none}
+  [data-velora-viewer] .velora-header-tools{grid-column:2;grid-row:1;gap:5px}
+  [data-velora-viewer] .velora-header-tools .velora-control{padding-inline:11px;gap:5px}
+  [data-velora-viewer] .velora-title{
+    grid-column:1/-1;grid-row:2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;
+  }
+  [data-velora-viewer] .velora-dock{gap:7px;padding-right:10px}
+  [data-velora-viewer] .velora-preview-meta{gap:6px}
+  [data-velora-viewer] .velora-preview-credit{width:100%;justify-content:space-between}
+  [data-velora-viewer] .velora-stage-chip{width:100%}
+}
+@media(max-width:360px){
+  [data-velora-viewer] .velora-stage-chip{gap:4px;font-size:10px}
+  [data-velora-viewer] .velora-stage-chip select{padding-inline:5px}
+  [data-velora-viewer] .velora-stage-chip .velora-control{padding-inline:7px;font-size:inherit}
+}
 @media(max-height:500px){.velora-footer{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}.velora-controls{gap:8px;max-height:calc(100dvh - 16px - env(safe-area-inset-bottom))}.velora-empty-symbol{display:none}.velora-empty h1{font-size:24px;margin:0 0 8px}}
 @media(prefers-reduced-motion:reduce){.velora-control{transition:none}}
 `;

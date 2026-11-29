@@ -77,7 +77,7 @@ export function QuickShot({ children, backHref, onBack, hot }: { children?: Reac
     </Surface>, [children, route, subject.width, subject.height, layout, brand]);
   if (!shot || !state) return null;
   const href = typeof location === "undefined" ? "http://localhost:5173/" + quickShotSearch(state) : location.origin + location.pathname + quickShotSearch(state, location.search);
-  return <ScenePreview title={`Quick shot · ${shot.manifest?.title ?? shot.template}`} definition={lastValid.current} backHref={backHref} onBack={onBack} hot={hot}
+  return <ScenePreview title={`Quick shot · ${shot.manifest?.title ?? shot.template}`} definition={lastValid.current} backHref={backHref} onBack={onBack} backLabel="Back to templates" hot={hot}
     exportSize={ASPECT_FRAMES[state.aspect]} fps={30}
     aside={shot.manifest ? <ParamPanel manifest={shot.manifest} state={state} issues={shot.issues} href={href} onChange={change} routeRequired={!live}/> :
       <aside className="velora-aside velora-chrome" data-velora-preview-chrome="" role="alert"><h2>Template not found</h2><p>{shot.issues[0]?.message} Open the Templates tab to pick one.</p></aside>}>

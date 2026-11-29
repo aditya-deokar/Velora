@@ -1,4 +1,5 @@
-import { useLayoutEffect, useState, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 
 /** SOURCE OF TRUTH: StudioOverlays, OverlayMenu, useOverlays.
  * WHAT: framing aids drawn over the preview frame: rule-of-thirds, title/action-safe areas,
@@ -58,17 +59,32 @@ export function StudioOverlays({ width, height, state, root, timeMs }: { width: 
     </svg>
   </>;
 }
-export function OverlayMenu({ state, onChange }: { state: OverlayState; onChange: (next: OverlayState) => void }) {
+export function OverlayMenu({ state, onChange, panelHost, group }: {
+  state: OverlayState; onChange: (next: OverlayState) => void; panelHost?: HTMLDivElement | null; group?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+  const firstCheckbox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (open && panelHost) firstCheckbox.current?.focus();
+  }, [open, panelHost]);
   const toggle = (key: "thirds" | "safe" | "platform" | "peaking", label: string) =>
-    <label key={key}><input type="checkbox" checked={state[key]} onChange={event => onChange({ ...state, [key]: event.target.checked })}/>{label}</label>;
-  // Lives inside the chrome-marked controls footer.
-  return <details className="velora-guides">
-    <summary className="velora-control">Guides</summary>
-    <div className="velora-guides-panel velora-chrome" role="group" aria-label="Framing guides">
-      {toggle("thirds", "Rule of thirds")}{toggle("safe", "Title / action safe")}{toggle("platform", "9:16 platform zones")}{toggle("peaking", "Focus peaking")}
-      <label>Aspect crop<select aria-label="Aspect crop preview" value={state.crop} onChange={event => onChange({ ...state, crop: event.target.value as OverlayState["crop"] })}>
-        <option value="">Off</option>{Object.keys(RATIOS).map(ratio => <option key={ratio} value={ratio}>{ratio}</option>)}
-      </select></label>
-    </div>
+    <label key={key}><input ref={key === "thirds" ? firstCheckbox : undefined} type="checkbox" checked={state[key]}
+      onChange={event => onChange({ ...state, [key]: event.target.checked })}/>{label}</label>;
+  const panel = <div id={panelId} className="velora-guides-panel velora-chrome" role="group" aria-label="Framing guides">
+    {toggle("thirds", "Rule of thirds")}{toggle("safe", "Title / action safe")}{toggle("platform", "9:16 platform zones")}{toggle("peaking", "Focus peaking")}
+    <label>Aspect crop<select aria-label="Aspect crop preview" value={state.crop} onChange={event => onChange({ ...state, crop: event.target.value as OverlayState["crop"] })}>
+      <option value="">Off</option>{Object.keys(RATIOS).map(ratio => <option key={ratio} value={ratio}>{ratio}</option>)}
+    </select></label>
+  </div>;
+  return <details name={group} className="velora-guides" data-active={Object.values(state).some(Boolean) || undefined} onToggle={event => setOpen(event.currentTarget.open)} onKeyDown={event => {
+    if (event.key !== "Escape" || !event.currentTarget.open) return;
+    event.stopPropagation();
+    event.currentTarget.open = false;
+    setOpen(false);
+    event.currentTarget.querySelector("summary")?.focus();
+  }}>
+    <summary className="velora-control" aria-controls={open && panelHost !== null ? panelId : undefined}>Guides</summary>
+    {panelHost === undefined ? panel : open && panelHost && createPortal(panel, panelHost)}
   </details>;
 }
