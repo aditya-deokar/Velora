@@ -6,6 +6,7 @@ import type {PreviewHot} from './connection';
 import {BrandAttribution} from './BrandAttribution';
 import {GettingStarted} from './GettingStarted';
 import {libraryTheme} from './library-theme';
+import veloraMark from './velora-mark.webp';
 import {TemplateGallery} from './TemplateGallery';
 import {QuickShot} from './QuickShot';
 import {CompositionPlayer} from './CompositionPlayer';
@@ -70,10 +71,11 @@ export function SceneLibrary({sources=EMPTY_SOURCES,bindings=EMPTY_BINDINGS,hot,
  const savedScroll=useRef(0);
  const catalog=useMemo(()=>RESOURCES['resolve-recipes']({sources:Object.entries(sources).map(([path,document])=>({path,document})),bindingPaths:Object.keys(bindings),...(sceneId?{sceneId}:{})}),[sources,bindings,sceneId]);
  const selected=catalog.selected;
+ const hasScenes=catalog.scenes.length>0;
  const Component=selected?bindings[selected.binding]:undefined;
  const content=useMemo(()=>Component?<Component/>:null,[Component]);
  useEffect(()=>{const pop=()=>{setSceneId(selection());setRoute(studioView())};window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop)},[]);
- useEffect(()=>{if(selected&&Component)return;const element=scroller.current;if(!element)return;const measure=()=>setSize({width:element.clientWidth,height:element.clientHeight});const observer=new ResizeObserver(measure);observer.observe(element);measure();element.scrollTop=savedScroll.current;return()=>observer.disconnect()},[selected?.id,Component]);
+ useEffect(()=>{const element=scroller.current;if(!element)return;const measure=()=>setSize({width:element.clientWidth,height:element.clientHeight});const observer=new ResizeObserver(measure);observer.observe(element);measure();element.scrollTop=savedScroll.current;return()=>observer.disconnect()},[sceneId,Component,hasScenes,route.tab,route.quick,route.composition]);
  const destination=(id?:string)=>{const url=new URL(location.href);for(const key of ['velora-edit','velora-from-composition','velora-cut-time','velora-local-time'])url.searchParams.delete(key);if(id)url.searchParams.set('velora-scene',id);else url.searchParams.delete('velora-scene');return url.pathname+url.search+url.hash;};
  const editing=typeof location!=='undefined'&&editModeRequested(location.href);
  const editHref=(id:string)=>{const url=new URL(location.href);url.searchParams.set('velora-scene',id);url.searchParams.set('velora-edit','1');url.hash='';return url.pathname+url.search;};
@@ -102,7 +104,15 @@ export function SceneLibrary({sources=EMPTY_SOURCES,bindings=EMPTY_BINDINGS,hot,
  if(playing)return <CompositionPlayer key={playing.path} path={playing.path} document={playing.document} scenes={catalog.scenes} bindings={bindings} assetUrls={assetUrls}
   editHref={studioHref({composition:playing.path,edit:true})} backHref={studioHref({tab:'compositions'})} onBack={()=>go(studioHref({tab:'compositions'}))}/>;
  const tabs=<nav className="velora-library-tabs" aria-label="Studio">{TABS.map(([tab,label])=>{const href=studioHref({tab});return <a key={tab} href={href} aria-current={route.tab===tab&&!sceneId?'page':undefined} onClick={event=>follow(event,href)}>{label}</a>;})}</nav>;
- const top=<div className="velora-library-top"><div className="velora-library-identity"><a href={destination()} onClick={event=>navigate(event)} className="velora-library-brand">{VELORA_BRAND.name.toLowerCase()}</a><BrandAttribution showName={false}/></div>{backHref&&<a href={backHref}>Back to app</a>}</div>;
+ const top=<div className="velora-library-top">
+  <div className="velora-library-identity">
+   <a href={destination()} onClick={event=>navigate(event)} className="velora-library-brand">
+    <img src={veloraMark} width={34} height={34} alt=""/>{VELORA_BRAND.name.toLowerCase()}
+   </a>
+   <BrandAttribution showName={false}/>
+  </div>
+  {backHref&&<a href={backHref}>Back to app</a>}
+ </div>;
  if(route.tab==='templates'&&!sceneId)return <main data-velora-library="" data-velora-tab="templates"><style>{libraryTheme}</style>{top}{tabs}
   <TemplateGallery onOpen={search=>go(location.pathname+search+location.hash)}/></main>;
  if(route.tab==='compositions'&&!sceneId)return <main data-velora-library="" data-velora-tab="compositions"><style>{libraryTheme}</style>{top}{tabs}
@@ -118,13 +128,13 @@ export function SceneLibrary({sources=EMPTY_SOURCES,bindings=EMPTY_BINDINGS,hot,
    backLabel={route.fromComposition?'Back to composition':undefined} initialTimeMs={route.localTime}>{content}</EditMode>;
  }
  if(selected&&Component)return <ScenePreview key={selected.id} sceneId={selected.id} definition={selected.definition} title={selected.title} backHref={destination()} onBack={()=>{history.pushState({},'',destination());setSceneId(undefined)}} hot={hot} editHref={editHref(selected.id)}>{content}</ScenePreview>;
- const planeWidth=Math.min(940,Math.max(320,width-64));
+ const planeWidth=Math.min(940,width-24,Math.max(320,width-64));
  const {start,end}=visibleRows(scroll,height,catalog.scenes.length);
  return <main data-velora-library=""><style>{libraryTheme}</style>
   {top}{tabs}
   {sceneId&&<div className="velora-library-notice" role="alert">This scene cannot be opened. Correct its source or <a href={destination()} onClick={event=>navigate(event)}>return to scenes</a>.</div>}
   {catalog.issues.length>0&&<details className="velora-library-issues"><summary>Some scene sources need attention ({catalog.issues.length})</summary><ul>{catalog.issues.map((issue,index)=><li key={index}>{issue.path}: {issue.message}</li>)}</ul></details>}
-  {catalog.scenes.length===0?<section className="velora-library-empty"><div><span>YOUR SCENE LIBRARY</span><h1>A place for every perspective.</h1><p>Your app’s scenes appear here as your coding agent creates them.</p><GettingStarted label="Connect your first scene"/></div></section>:
+  {!hasScenes?<section className="velora-library-empty"><div><span>YOUR SCENE LIBRARY</span><h1>A place for every perspective.</h1><p>Your app’s scenes appear here as your coding agent creates them.</p><GettingStarted label="Connect your first scene"/></div></section>:
    <div ref={scroller} className="velora-library-scroll" role="region" aria-label="Scenes" tabIndex={0} onScroll={event=>{savedScroll.current=event.currentTarget.scrollTop;setScroll(event.currentTarget.scrollTop)}}>
     <div style={{height:`calc(100svh + ${Math.max(0,(catalog.scenes.length-1)*ROW)}px)`}}>
      <div className="velora-library-stage">
@@ -142,6 +152,6 @@ export function SceneLibrary({sources=EMPTY_SOURCES,bindings=EMPTY_BINDINGS,hot,
      </div>
     </div>
    </div>}
-  {catalog.scenes.length>0&&<p className="velora-library-hint">Scroll to explore · Select a scene to watch</p>}
+  {hasScenes&&<p className="velora-library-hint">Scroll to explore · Select a scene to watch</p>}
  </main>;
 }

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useId, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useId, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { SUPPORTED_EXPORT_FPS, ExportFrameRateSchema, QualityPresetSchema, VideoCodecSchema, CODEC_CONTAINERS, type CameraInput, type PreviewDefinitionInput, type QualityPreset, type VideoCodec } from "../core";
 import { Scene, SceneErrorBoundary, useSceneCapture, createSceneInspector, useSceneInspector, type SceneInspector, type ThreeSelection } from "../react";
@@ -80,52 +80,56 @@ export function exportUrl(href: string): string {
   return url.href;
 }
 const timeLabel = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2,"0")}`;
-function Glyph({kind}: {kind: "play" | "pause" | "restart" | "export"}) {
-  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-    {kind === "play" ? <path d="m9 5 11 7-11 7Z" fill="currentColor" stroke="none"/> :
-      kind === "pause" ? <path d="M8 5v14M16 5v14" strokeWidth="4"/> :
-      kind === "restart" ? <path d="M5 9a8 8 0 1 1 0 7M5 3v6h6"/> : <path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>}
+function Glyph({kind}: {kind: "play" | "pause" | "restart" | "export" | "back"}) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {kind === "play" && <path d="m8.5 5 11 7-11 7Z" fill="currentColor" stroke="none"/>}
+    {kind === "pause" && <path d="M9 6v12m6-12v12" strokeWidth="3"/>}
+    {kind === "restart" && <path d="M5 9a8 8 0 1 1 0 7M5 3v6h6"/>}
+    {kind === "export" && <path d="M12 3v12m-5-5 5 5 5-5M5 17v4h14v-4"/>}
+    {kind === "back" && <path d="m15 6-6 6 6 6"/>}
   </svg>;
 }
 function Capture({durationMs, seek, look, stage}: {durationMs: number; seek: (ms: number) => void; look?: LookInput; stage?: Stage}) {
   useSceneCapture({durationMs, seek, look, stage});
   return null;
 }
-function ExportMenu({disabled, panelHost, size}: {disabled: boolean; panelHost: HTMLDivElement | null; size?: {width: number; height: number}}) {
+function ExportMenu({disabled, panelHost, size, group}: {disabled: boolean; panelHost: HTMLDivElement | null; size?: {width: number; height: number}; group?: string}) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const frameRate = useRef<HTMLSelectElement>(null);
   useEffect(() => {
     if (disabled) setOpen(false);
-    else if (open) panelHost?.querySelector("select")?.focus();
+    else if (open) frameRate.current?.focus();
   }, [disabled, open, panelHost]);
-  const details = useRef<HTMLDetailsElement>(null);
   const [fps, setFps] = useState(60);
   const [quality, setQuality] = useState<QualityPreset>("standard");
   const [codec, setCodec] = useState<VideoCodec>("h264");
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
+  const resetCopy = () => { setCopied(false); setCopyError(false); };
   // Shell quoting is presentation only; the CLI owns request validation and file effects.
   const quote = (value: string) => "'" + value.replaceAll("'", "'\\''") + "'";
   // Defaults stay out of the command so the common case reads exactly as before.
   const command = `npx velora export --url ${quote(typeof location === "undefined" ? "http://localhost:5173" : exportUrl(location.href))} --output scene-${fps}${CODEC_CONTAINERS[codec][0]} --fps ${fps}${size ? ` --width ${size.width} --height ${size.height}` : ""}`
     + (quality !== "standard" ? ` --quality ${quality}` : "") + (codec !== "h264" ? ` --codec ${codec}` : "");
   return disabled ? <button className="velora-control" disabled><Glyph kind="export"/>Export</button> :
-    <details className="velora-export" ref={details} onToggle={event => setOpen(event.currentTarget.open)}><summary className="velora-control velora-primary" aria-controls={open && panelHost ? panelId : undefined}><Glyph kind="export"/>Export</summary>
-      {open && panelHost && createPortal(<div id={panelId} role="region" aria-label="Export your scene" className="velora-export-panel velora-chrome" onKeyDown={event => {
-        if (event.key === "Escape" && details.current) {
-          details.current.open = false;
+    <details name={group} className="velora-export" onToggle={event => setOpen(event.currentTarget.open)} onKeyDown={event => {
+        if (event.key === "Escape" && event.currentTarget.open) {
+          event.stopPropagation();
+          event.currentTarget.open = false;
           setOpen(false);
-          details.current.querySelector("summary")?.focus();
+          event.currentTarget.querySelector("summary")?.focus();
         }
-      }}><strong>Export your scene</strong>
-        <p>Run this in your project to save an MP4. Use a new filename for each export.</p>
-        <label>Frame rate<select aria-label="Export frame rate" value={fps} onChange={event => {setFps(ExportFrameRateSchema.parse(Number(event.target.value)));setCopied(false);}}>
+      }}><summary className="velora-control velora-primary" aria-controls={open && panelHost ? panelId : undefined}><Glyph kind="export"/>Export</summary>
+      {open && panelHost && createPortal(<div id={panelId} role="region" aria-label="Export your scene" className="velora-export-panel velora-chrome"><strong>Export your scene</strong>
+        <p>Run this command from your project to export the scene.</p>
+        <label>Frame rate<select ref={frameRate} aria-label="Export frame rate" value={fps} onChange={event => {setFps(ExportFrameRateSchema.parse(Number(event.target.value)));resetCopy();}}>
           {SUPPORTED_EXPORT_FPS.map(value => <option key={value} value={value}>{value} fps</option>)}
         </select></label>
-        <label>Quality<select aria-label="Export quality" value={quality} onChange={event => {setQuality(QualityPresetSchema.parse(event.target.value));setCopied(false);}}>
+        <label>Quality<select aria-label="Export quality" value={quality} onChange={event => {setQuality(QualityPresetSchema.parse(event.target.value));resetCopy();}}>
           <option value="draft">Draft (fast)</option><option value="standard">Standard</option><option value="master">Master (2x, motion blur)</option>
         </select></label>
-        <label>Format<select aria-label="Export format" value={codec} onChange={event => {setCodec(VideoCodecSchema.parse(event.target.value));setCopied(false);}}>
+        <label>Format<select aria-label="Export format" value={codec} onChange={event => {setCodec(VideoCodecSchema.parse(event.target.value));resetCopy();}}>
           <option value="h264">MP4 (H.264)</option><option value="hevc">MP4 (HEVC)</option><option value="vp9">WebM (VP9)</option>
           <option value="av1">MP4 (AV1)</option><option value="prores4444">MOV (ProRes 4444)</option><option value="gif">GIF</option>
         </select></label><code>{command}</code>
@@ -148,7 +152,8 @@ export function ScenePreview({definition: input, children, title = "Untitled sce
   const [renderError, setRenderError] = useState("");
   const [size, setSize] = useState({width: 0, height: 0});
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
-  const [exportPanel, setExportPanel] = useState<HTMLDivElement | null>(null);
+  const [panelHost, setPanelHost] = useState<HTMLDivElement | null>(null);
+  const panelGroup = useId();
   const resetKey = useMemo(() => ({revision, input, generation: connection.generation}), [revision, input, connection.generation]);
   const failure = useCallback((error: unknown) => {
     session.pause(); setRenderError(error instanceof Error ? error.message : String(error));
@@ -231,8 +236,8 @@ export function ScenePreview({definition: input, children, title = "Untitled sce
           </div>
           <div className="velora-editor-toolbar">{slots?.toolbar}{stageChip}</div>
           <div className="velora-header-tools"><OverlayMenu state={overlays} onChange={setOverlays}/>
-            <div className="velora-export-slot velora-editor-export" ref={setExportPanel}/>
-            <ExportMenu disabled={blocked || !session.durationMs} panelHost={exportPanel} size={outputSize}/></div>
+            <div className="velora-export-slot velora-editor-export" ref={setPanelHost}/>
+            <ExportMenu disabled={blocked || !session.durationMs} panelHost={panelHost} size={outputSize}/></div>
         </header>
         <nav className="velora-editor-left velora-chrome" data-velora-preview-chrome="" aria-label="Layers">{slots?.left}</nav>
         <section className="velora-editor-center" aria-label="Viewport">
@@ -250,7 +255,11 @@ export function ScenePreview({definition: input, children, title = "Untitled sce
       {capture}
     </PreviewHostContext.Provider>
   </main>;
-  return <main data-velora-preview="" data-velora-state={blocked ? "unavailable" : "ready"}>
+  const backText = backLabel ?? (onBack ? "Back to scenes" : "Back to app");
+  const backContent = <><Glyph kind="back"/><span className="velora-back-label">{backText}</span></>;
+  const playLabel = session.playing ? "Pause" : session.durationMs > 0 && session.timeMs >= session.durationMs ? "Replay" : "Play";
+  const progress = session.durationMs ? 100 * session.timeMs / session.durationMs : 0;
+  return <main data-velora-preview="" data-velora-viewer="" data-velora-state={blocked ? "unavailable" : "ready"}>
     <style>{previewTheme}</style>
     <div className="velora-viewport" ref={setViewport} aria-label="Scene preview">
       {!definition && <div className="velora-empty velora-chrome">
@@ -262,7 +271,7 @@ export function ScenePreview({definition: input, children, title = "Untitled sce
     <div className="velora-bottom-blur" data-velora-preview-chrome="" aria-hidden="true"><i/><i/><i/></div>
     <footer className="velora-footer velora-chrome" data-velora-preview-chrome="" aria-label="Scene controls">
       <div className="velora-controls">
-        <div className="velora-export-slot" ref={setExportPanel}/>
+        <div className="velora-export-slot" ref={setPanelHost}/>
         {(session.issues.length > 0 || connection.error || !connection.connected) && <section className="velora-message velora-chrome" role="alert">
           <strong>{stateText}</strong>
           {session.issues.length > 0 && <><p>Your last valid scene settings are retained. Correct the source to continue.</p>
@@ -291,31 +300,37 @@ export function ScenePreview({definition: input, children, title = "Untitled sce
         </SceneErrorBoundary>
         <div className="velora-header">
           <div className="velora-heading">
-            {backHref ? <a className="velora-control" href={backHref} onClick={event => {
+            {backHref ? <a className="velora-control velora-back" aria-label={backText} href={backHref} onClick={event => {
               if (onBack && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
                 event.preventDefault(); onBack();
               }
-            }}>{onBack ? "Back to scenes" : "Back to app"}</a> : onBack && <button className="velora-control" onClick={onBack}>Back to scenes</button>}
-            <h1 className="velora-title">{title}</h1>
-            {stageChip}
+            }}>{backContent}</a> : onBack && <button className="velora-control velora-back" aria-label={backText} onClick={onBack}>{backContent}</button>}
+            <h1 className="velora-title" title={title}>{title}</h1>
           </div>
-          <div className="velora-header-tools">{editHref && <a className="velora-control" href={editHref} data-velora-edit-link="">Edit</a>}<OverlayMenu state={overlays} onChange={setOverlays}/>
-            <ExportMenu disabled={blocked || !session.durationMs} panelHost={exportPanel} size={outputSize}/></div>
+          <div className="velora-header-tools">{editHref && <a className="velora-control" href={editHref} data-velora-edit-link="">Edit</a>}<OverlayMenu state={overlays} onChange={setOverlays} panelHost={panelHost} group={panelGroup}/>
+            <ExportMenu disabled={blocked || !session.durationMs} panelHost={panelHost} size={outputSize} group={panelGroup}/></div>
         </div>
         {!definition && <GettingStarted/>}
         <div className="velora-dock">
           <button className="velora-control velora-primary velora-icon" disabled={blocked || !session.durationMs}
-            aria-label={session.playing ? "Pause" : session.timeMs >= session.durationMs && session.durationMs ? "Replay" : "Play"} onClick={session.toggle}>
+            aria-label={playLabel} onClick={session.toggle}>
             <Glyph kind={session.playing ? "pause" : "play"}/>
           </button>
           <button className="velora-control velora-icon" aria-label="Restart" disabled={!definition} onClick={() => session.seek(0)}><Glyph kind="restart"/></button>
           <input className="velora-timeline" aria-label="Scene time" aria-valuetext={timeLabel(session.timeMs)} type="range"
             min={0} max={session.durationMs || 1} step={10} value={session.timeMs} disabled={blocked || !session.durationMs}
+            style={{"--velora-progress": `${progress}%`} as CSSProperties}
             onChange={event => session.seek(Number(event.target.value))}/>
-          <output className="velora-time" data-testid="scene-time">{timeLabel(session.timeMs)} / {timeLabel(session.durationMs)}</output>
+          <output className="velora-time" data-testid="scene-time">{timeLabel(session.timeMs)} <span>/ {timeLabel(session.durationMs)}</span></output>
         </div>
         {exportOnly && <p className="velora-status">Bloom, halation, aberration, sharpen and LUT are export finishing: preview them with <code>velora shot --finish</code>.</p>}
-        <div className="velora-preview-meta"><span className="velora-status" role="status"><span className="velora-status-dot"/>{stateText}</span><BrandAttribution/></div>
+        <div className="velora-preview-meta">
+          <div className="velora-preview-credit">
+            <span className="velora-status" role="status"><span className="velora-status-dot"/>{stateText}</span>
+            <BrandAttribution/>
+          </div>
+          {stageChip}
+        </div>
       </div>
     </footer>
     {aside}
