@@ -27,10 +27,10 @@ Open source under the [MIT License](LICENSE). Runs 100% locally with your existi
 Filmed live across Velora's Next.js Studio UI and portfolio routes (`1920x1080`, 60fps, 42s):
 
 <p align="center">
-  <video src="docs/media/velora-launch.mp4" controls muted playsinline width="100%"></video>
+  <video src="showcase/velora-launch.mp4" controls muted playsinline width="100%"></video>
 </p>
 
-- Direct video: [`docs/media/velora-launch.mp4`](docs/media/velora-launch.mp4)
+- Direct video: [`showcase/velora-launch.mp4`](showcase/velora-launch.mp4)
 - Full side-by-side comparisons: read [SHOWCASE.md](SHOWCASE.md) for static 2D UI vs. 3D Velora B-roll breakdowns across all five Studio screens.
 
 ---
@@ -46,29 +46,29 @@ Every clip below was captured directly from running Velora Studio routes:
     <th width="40%">Velora 3D B-roll</th>
   </tr>
   <tr>
-    <td><strong>Scenes library</strong><br/><code>/velora</code><br/><a href="docs/media/velora-scenes-hero.mp4">Watch MP4 (7s)</a></td>
-    <td><img src="docs/media/ui-scenes.png" alt="Static Scenes Library UI" /></td>
-    <td><img src="docs/media/broll-scenes.png" alt="Velora 3D B-Roll - Scenes Library" /></td>
+    <td><strong>Scenes library</strong><br/><code>/velora</code><br/><a href="showcase/velora-scenes-hero.mp4">Watch MP4 (7s)</a></td>
+    <td><img src="showcase/ui-scenes.png" alt="Static Scenes Library UI" /></td>
+    <td><img src="showcase/broll-scenes.png" alt="Velora 3D B-Roll - Scenes Library" /></td>
   </tr>
   <tr>
-    <td><strong>Motion templates</strong><br/><code>?velora-tab=templates</code><br/><a href="docs/media/velora-templates-broll.mp4">Watch MP4 (8.5s)</a></td>
-    <td><img src="docs/media/ui-templates.png" alt="Static Templates UI" /></td>
-    <td><img src="docs/media/broll-templates.png" alt="Velora 3D B-Roll - Templates Gallery" /></td>
+    <td><strong>Motion templates</strong><br/><code>?velora-tab=templates</code><br/><a href="showcase/velora-templates-broll.mp4">Watch MP4 (8.5s)</a></td>
+    <td><img src="showcase/ui-templates.png" alt="Static Templates UI" /></td>
+    <td><img src="showcase/broll-templates.png" alt="Velora 3D B-Roll - Templates Gallery" /></td>
   </tr>
   <tr>
-    <td><strong>Live viewer</strong><br/><code>?velora-scene=...</code><br/><a href="docs/media/velora-viewer-broll.mp4">Watch MP4 (8s)</a></td>
-    <td><img src="docs/media/ui-viewer.png" alt="Static Live Viewer UI" /></td>
-    <td><img src="docs/media/broll-viewer.png" alt="Velora 3D B-Roll - Live Viewer" /></td>
+    <td><strong>Live viewer</strong><br/><code>?velora-scene=...</code><br/><a href="showcase/velora-viewer-broll.mp4">Watch MP4 (8s)</a></td>
+    <td><img src="showcase/ui-viewer.png" alt="Static Live Viewer UI" /></td>
+    <td><img src="showcase/broll-viewer.png" alt="Velora 3D B-Roll - Live Viewer" /></td>
   </tr>
   <tr>
-    <td><strong>Playback dock</strong><br/>Isolated transport<br/><a href="docs/media/velora-controller-staged.mp4">Watch MP4 (7.5s)</a></td>
-    <td><img src="docs/media/ui-controller-dock.png" alt="Static Playback Dock UI" /></td>
-    <td><img src="docs/media/broll-controller.png" alt="Velora 3D B-Roll - Staged Playback Dock" /></td>
+    <td><strong>Playback dock</strong><br/>Isolated transport<br/><a href="showcase/velora-controller-staged.mp4">Watch MP4 (7.5s)</a></td>
+    <td><img src="showcase/ui-controller-dock.png" alt="Static Playback Dock UI" /></td>
+    <td><img src="showcase/broll-controller.png" alt="Velora 3D B-Roll - Staged Playback Dock" /></td>
   </tr>
   <tr>
-    <td><strong>5-pane editor</strong><br/><code>?velora-edit=1</code><br/><a href="docs/media/velora-editor-broll.mp4">Watch MP4 (8.5s)</a></td>
-    <td><img src="docs/media/ui-editor.png" alt="Static Studio Editor UI" /></td>
-    <td><img src="docs/media/broll-editor.png" alt="Velora 3D B-Roll - Studio Editor" /></td>
+    <td><strong>5-pane editor</strong><br/><code>?velora-edit=1</code><br/><a href="showcase/velora-editor-broll.mp4">Watch MP4 (8.5s)</a></td>
+    <td><img src="showcase/ui-editor.png" alt="Static Studio Editor UI" /></td>
+    <td><img src="showcase/broll-editor.png" alt="Velora 3D B-Roll - Studio Editor" /></td>
   </tr>
 </table>
 
