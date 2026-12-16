@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { EDITOR_LABEL_COLORS } from "../core";
 import { DepthTierSchema, type ResolvedDepth } from "../core/depth";
 import { useEditor, useEditorState } from "./context";
+import { EmptyState, layersEmpty } from "./EmptyState";
 import { listClips, listTracks } from "./model";
 import type { Doc } from "./store";
 
@@ -124,8 +125,9 @@ export function Layers() {
   };
   return <div className="ve-panel" data-velora-editor-layers="" data-scene={sceneId}>
     <div className="ve-h"><span>Layers</span>
-      <button className="ve-btn" aria-pressed={state.ui.animatedOnly} onClick={() => store.setUi({ animatedOnly: !state.ui.animatedOnly })} title="Show only animated (U)">Animated</button></div>
+      <button className="ve-btn" aria-pressed={state.ui.animatedOnly} onClick={() => store.setUi({ animatedOnly: !state.ui.animatedOnly })} title="Show only animated layers (U)">Animated</button></div>
     <div style={{ padding: "6px 8px" }}><input className="ve-input" type="search" placeholder="Search layers" aria-label="Search layers" value={query} onChange={event => setQuery(event.target.value)}/></div>
-    <ul className="ve-tree" role="tree" aria-label="Scene layers" aria-multiselectable="true" ref={tree} onKeyDown={onKey}>{items.map(render)}</ul>
+    {items.length === 0 ? <EmptyState testId="layers-empty">{layersEmpty(query, state.ui.animatedOnly)}</EmptyState> :
+      <ul className="ve-tree" role="tree" aria-label="Scene layers" aria-multiselectable="true" ref={tree} onKeyDown={onKey}>{items.map(render)}</ul>}
   </div>;
 }

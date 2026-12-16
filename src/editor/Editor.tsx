@@ -6,7 +6,7 @@ import { behaviorById, describeTrack, type EditOp, type MotionClipInput } from "
 import { createEditorStore, DEFAULT_UI, type Doc, type EditorUi, type EditorStore } from "./store";
 import { createBridgeClient, takeBridgeFragment, type BridgeHello } from "./bridge";
 import { EditorContext, useEditor, useEditorState, type EditorContextValue } from "./context";
-import { EDITOR_COMMANDS, commandById, matchShortcut, type EditorController, type EditorPanel } from "./commands";
+import { EDITOR_COMMANDS, commandById, formatShortcut, matchShortcut, shortcutPlatform, type EditorController, type EditorPanel } from "./commands";
 import { Layers } from "./Layers";
 import { Inspector } from "./Inspector";
 import { Advisories, useAdvisories } from "./Advisories";
@@ -15,6 +15,7 @@ import { AskAgent } from "./AskAgent";
 import { commandForPlatform } from "./handoff";
 import { readEditorSession, saveEditorSession } from "./session";
 import { Palette } from "./Palette";
+import { Help } from "./HelpPanel";
 import { EasingLibrary } from "./EasingLibrary";
 import { Timeline } from "./timeline/Timeline";
 import { copyKeyframes, parseClipboard, pasteOps, type ClipboardPayload } from "./timeline/clipboard";
@@ -146,8 +147,8 @@ function DepthView({ active, onToggle, explode, onExplode }: { active: boolean; 
   const state = useEditorState(store);
   if (!active && !snapshot?.depth?.length) return null;
   return <span data-velora-preview-chrome="" className="ve-row">
-    <button className="ve-btn" aria-pressed={active} onClick={onToggle}>Depth view</button>
-    {active && state.ui.director && <label>Explode <input type="range" min={0} max={4} step={0.05} value={explode} onChange={event => onExplode(Number(event.target.value))}/></label>}
+    <button className="ve-btn" aria-pressed={active} onClick={onToggle} title="Depth view: separate surfaces by depth layer to inspect the scene's depth.">Depth view</button>
+    {active && state.ui.director && <label title="Explode: spread the depth layers apart to inspect them.">Explode <input type="range" min={0} max={4} step={0.05} value={explode} onChange={event => onExplode(Number(event.target.value))}/></label>}
   </span>;
 }
 /** Provides the editor context to one slot from the shared state and the preview host. */
@@ -195,7 +196,16 @@ function WithEditor({ shared, children }: { shared: Shared; children: ReactNode 
   if (!value) return null;
   return <SharedContext.Provider value={shared}><EditorContext.Provider value={value}><style>{editorTheme}</style>{children}</EditorContext.Provider></SharedContext.Provider>;
 }
-const SAVE_LABELS = { saved: "● Saved", saving: "◌ Saving…", unsaved: "○ Not saved (no bridge)", conflict: "▲ Changed on disk", offline: "✕ Bridge disconnected" } as const;
+const SAVE_LABELS = { saved: "● Saved", saving: "◌ Saving…", unsaved: "○ Not saved: read-only", conflict: "▲ Changed on disk: resolve conflict", offline: "✕ Disconnected: retrying" } as const;
+const SAVE_TITLES = {
+  saved: "Every change is written to the scene file.",
+  saving: "Writing changes to the scene file…",
+  conflict: "The scene file changed on disk and your edits no longer apply cleanly. Use Keep mine or Take disk in the banner.",
+  offline: "The edit bridge disconnected. Saving retries automatically; use Retry save to try now.",
+} as const;
+const saveTitle = (save: keyof typeof SAVE_LABELS, sceneId: string) => save === "unsaved"
+  ? `Edits stay in this tab. Start npx velora edit --scene ${sceneId} to save them to the scene file.`
+  : SAVE_TITLES[save];
 function Toolbar() {
   const { store, sceneId, controller } = useEditor();
   const shared = useContext(SharedContext)!;
@@ -205,35 +215,38 @@ function Toolbar() {
   const ops: EditOp[] = store.unsavedOps();
   const command = opsCommand(sceneId, ops, state.sha);
   const run = (id: string) => commandById(id)!.run({ ...controller, state: store.getState() });
+  const platform = shortcutPlatform();
+  const shortcut = (value: string) => formatShortcut(value, platform);
   return <div className="ve-panel" style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }} data-velora-editor-toolbar="">
-    <button className="ve-btn" aria-pressed={state.ui.snap} onClick={() => run("snap.toggle")} title="Snapping (Shift suspends)">Snap</button>
-    <button className="ve-btn" aria-pressed={state.ui.autoKey} onClick={() => run("autokey.toggle")} title="Auto-key: value changes create keyframes">Auto-key</button>
-    <button className="ve-btn ve-icon" aria-label="Undo" disabled={!state.undo.length} onClick={() => store.undo()}>↶</button>
-    <button className="ve-btn ve-icon" aria-label="Redo" disabled={!state.redo.length} onClick={() => store.redo()}>↷</button>
-    <button className="ve-btn" onClick={() => controller.open("history")}>History</button>
-    <button className="ve-btn" onClick={() => controller.open("agent")}>Ask agent</button>
-    <button className="ve-btn" onClick={() => controller.open("advisories")}><span aria-hidden="true">⚠</span> Advisories ({advisories.length})</button>
-    <button className="ve-btn" onClick={() => controller.open("behaviors")}>Behaviors</button>
-    <button className="ve-btn" onClick={() => controller.open("camera-moves")}>{state.ui.tool === "camera" ? "Camera moves and rigs" : "Camera moves"}</button>
-    <button className="ve-btn" onClick={() => controller.open("presets")}>Presets</button>
+    <button className="ve-btn" aria-pressed={state.ui.snap} onClick={() => run("snap.toggle")} title="Snap: align moves to frames, the playhead, markers and other keyframes. Hold Shift to suspend.">Snap</button>
+    <button className="ve-btn" aria-pressed={state.ui.autoKey} onClick={() => run("autokey.toggle")} title="Auto-key: create a keyframe whenever you change a value.">Auto-key</button>
+    <button className="ve-btn ve-icon" aria-label="Undo" disabled={!state.undo.length} onClick={() => store.undo()} title={`Undo (${shortcut("Mod+Z")})`}>↶</button>
+    <button className="ve-btn ve-icon" aria-label="Redo" disabled={!state.redo.length} onClick={() => store.redo()} title={`Redo (${shortcut("Mod+Shift+Z")})`}>↷</button>
+    <button className="ve-btn" onClick={() => controller.open("history")} title="History: every edit in this session, newest first.">History</button>
+    <button className="ve-btn" onClick={() => controller.open("agent")} title="Ask agent: copy a prompt describing your selection for a coding agent.">Ask agent</button>
+    <button className="ve-btn" onClick={() => controller.open("advisories")} title="Advisories: possible problems with this scene and how to fix them."><span aria-hidden="true">⚠</span> Advisories ({advisories.length})</button>
+    <button className="ve-btn" onClick={() => controller.open("behaviors")} title="Behaviors: animation presets you can apply to the selected clip.">Behaviors</button>
+    <button className="ve-btn" onClick={() => controller.open("camera-moves")} title="Camera moves: shot and rig presets for the camera.">{state.ui.tool === "camera" ? "Camera moves and rigs" : "Camera moves"}</button>
+    <button className="ve-btn" onClick={() => controller.open("presets")} title="Presets: reuse or save project presets.">Presets</button>
     {shared.hello?.capabilities.includes("source") && <>
-      <button className="ve-btn" onClick={() => shared.pickSource()}>Source</button>
-      <button className="ve-btn" aria-pressed={shared.sourcePicking} onClick={() => { shared.setPanel(undefined); shared.setSourcePicking(!shared.sourcePicking); }}>Pick source element</button>
+      <button className="ve-btn" onClick={() => shared.pickSource()} title="Source: open the JSX source outline to promote an element to a layer.">Source</button>
+      <button className="ve-btn" aria-pressed={shared.sourcePicking} onClick={() => { shared.setPanel(undefined); shared.setSourcePicking(!shared.sourcePicking); }} title="Pick source element: click an element in the preview to select it in the source outline.">Pick source element</button>
     </>}
-    <button className="ve-btn" onClick={() => controller.open("palette")} title="Ctrl/⌘+K">⌘K</button>
-    <span className="ve-save" data-state={state.save} role="status" aria-live="polite" data-testid="editor-save-state">{SAVE_LABELS[state.save]}</span>
+    <button className="ve-btn" onClick={() => controller.open("help")} title="Help and shortcuts (?)">Help (?)</button>
+    <button className="ve-btn" onClick={() => controller.open("palette")} title={`Open the command palette (${shortcut("Mod+K")})`}>Commands ({shortcut("Mod+K")})</button>
+    <span className="ve-save" data-state={state.save} role="status" aria-live="polite" data-testid="editor-save-state" title={saveTitle(state.save, sceneId)}>{SAVE_LABELS[state.save]}</span>
     {state.readOnly && <>
-      <button className="ve-btn" disabled={!ops.length} onClick={async () => { if (await copyText(commandForPlatform(command))) setCopied("command"); }}>{copied === "command" ? "Copied" : "Copy as command"}</button>
-      <button className="ve-btn" disabled={!ops.length} title="PowerShell" onClick={async () => { if (await copyText(command.powershell)) setCopied("powershell"); }}>{copied === "powershell" ? "Copied" : "PowerShell"}</button>
+      <button className="ve-btn" disabled={!ops.length} onClick={async () => { if (await copyText(commandForPlatform(command))) setCopied("command"); }} title="Copy the pending edits as a velora edit command.">{copied === "command" ? "Copied" : "Copy as command"}</button>
+      <button className="ve-btn" disabled={!ops.length} title="Copy the pending edits as a PowerShell command." onClick={async () => { if (await copyText(command.powershell)) setCopied("powershell"); }}>{copied === "powershell" ? "Copied" : "PowerShell"}</button>
       <button className="ve-btn" disabled={!ops.length} onClick={async () => {
         const prompt = `Apply these Velora edit ops to scene "${sceneId}" with velora edit (dry run first, then --write with --expect-sha). Ops:\n${JSON.stringify(ops, null, 2)}`;
         if (await copyText(prompt)) setCopied("prompt");
-      }}>{copied === "prompt" ? "Copied" : "Copy agent prompt"}</button>
+      }} title="Copy a prompt that asks an agent to apply the pending edits.">{copied === "prompt" ? "Copied" : "Copy agent prompt"}</button>
       <span style={{ color: "var(--ve-dim)" }} title="Run npx velora edit --scene ID to save from the studio">Read-only: start <code>npx velora edit --scene {sceneId}</code> to save.</span>
     </>}
     {state.save === "conflict" && <span className="ve-banner" data-kind="conflict" role="alert">{state.conflict?.reason} Your edits do not apply cleanly to the new version.
-      <button className="ve-btn" onClick={() => store.resolve("mine")}>Keep mine</button><button className="ve-btn" onClick={() => store.resolve("disk")}>Take disk</button></span>}
-    {state.save === "offline" && <button className="ve-btn" onClick={() => store.retry()}>Retry save</button>}
+      <button className="ve-btn" onClick={() => store.resolve("mine")} title="Keep my edits and reapply them to the file on disk.">Keep mine</button><button className="ve-btn" onClick={() => store.resolve("disk")} title="Discard my edits and take the version on disk.">Take disk</button></span>}
+    {state.save === "offline" && <button className="ve-btn" onClick={() => store.retry()} title="Retry saving now.">Retry save</button>}
   </div>;
 }
 /** One-per-editor effects: shortcuts, the work-area loop, solo/hide styles, popovers and toasts. */
@@ -279,6 +292,7 @@ function Effects() {
   return <>
     {css && <style data-velora-preview-chrome="" data-velora-editor-visibility="">{css}</style>}
     {shared.panel === "palette" && <Palette onClose={close}/>}
+    {shared.panel === "help" && <Help onClose={close}/>}
     {shared.panel === "history" && <History onClose={close}/>}
     {shared.panel === "agent" && <AskAgent onClose={close} context={{ target: { scene: shared.sceneId }, timeMs: session.timeMs, range: area, sha: state.sha,
       selection: [...new Set([...state.selection.layers.map(id => `layer ${id}`), ...state.selection.clips.map(id => `clip ${id}`),

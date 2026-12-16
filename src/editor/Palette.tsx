@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { EDITOR_COMMANDS } from "./commands";
+import { EDITOR_COMMANDS, formatShortcut, shortcutPlatform } from "./commands";
 import { useEditor, useEditorState } from "./context";
+import { EmptyState, paletteEmpty } from "./EmptyState";
 
-/** Command palette (Ctrl/⌘+K): every EDITOR_COMMANDS entry by name, with its shortcut. */
+/** Command palette (Ctrl/⌘+K): every EDITOR_COMMANDS entry by name, with its platform-formatted shortcut. */
 export function Palette({ onClose }: { onClose(): void }) {
   const { store, controller } = useEditor();
   const state = useEditorState(store);
+  const platform = shortcutPlatform();
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const matches = useMemo(() => {
@@ -28,13 +30,14 @@ export function Palette({ onClose }: { onClose(): void }) {
         else if (event.key === "Escape") { event.preventDefault(); onClose(); }
         event.stopPropagation();
       }}/>
-    <ul id="ve-palette-list" role="listbox" style={{ listStyle: "none", margin: "6px 0 0", padding: 0, maxHeight: 360, overflow: "auto" }}>
-      {matches.map((command, index) => <li key={command.id} id={`ve-cmd-${index}`} role="option" aria-selected={index === active} aria-disabled={!command.enabled(state)}
-        onMouseEnter={() => setActive(index)} onClick={() => run(index)}
-        style={{ display: "flex", justifyContent: "space-between", padding: "5px 8px", borderRadius: 5, cursor: "pointer", background: index === active ? "#24425c" : undefined, opacity: command.enabled(state) ? 1 : 0.45 }}>
-        <span>{command.label} <span className="ve-kbd">{command.group}</span></span>
-        <span className="ve-kbd">{command.shortcuts.join("  ")}</span>
-      </li>)}
-    </ul>
+    {matches.length === 0 ? <EmptyState testId="palette-empty">{paletteEmpty(query)}</EmptyState> :
+      <ul id="ve-palette-list" role="listbox" style={{ listStyle: "none", margin: "6px 0 0", padding: 0, maxHeight: 360, overflow: "auto" }}>
+        {matches.map((command, index) => <li key={command.id} id={`ve-cmd-${index}`} role="option" aria-selected={index === active} aria-disabled={!command.enabled(state)}
+          onMouseEnter={() => setActive(index)} onClick={() => run(index)}
+          style={{ display: "flex", justifyContent: "space-between", padding: "5px 8px", borderRadius: 5, cursor: "pointer", background: index === active ? "#24425c" : undefined, opacity: command.enabled(state) ? 1 : 0.45 }}>
+          <span>{command.label} <span className="ve-kbd">{command.group}</span></span>
+          <span className="ve-kbd">{command.shortcuts.map(shortcut => formatShortcut(shortcut, platform)).join("  ")}</span>
+        </li>)}
+      </ul>}
   </div>;
 }

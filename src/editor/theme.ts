@@ -48,6 +48,7 @@ export const editorTheme = `
 [data-velora-layout=editor] .ve-menu button{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;background:none;border:0;color:var(--ve-text);padding:5px 8px;border-radius:5px;font:inherit;cursor:pointer}
 [data-velora-layout=editor] .ve-menu button:hover,[data-velora-layout=editor] .ve-menu button:focus-visible{background:#24425c}
 [data-velora-layout=editor] .ve-kbd{color:#c6c9d4;font:11px ui-monospace,monospace}
+[data-velora-layout=editor] .ve-empty{color:var(--ve-dim);text-align:center;line-height:1.5;margin:8px 10px;padding:8px}
 [data-velora-layout=editor] .ve-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [data-velora-layout=editor] .ve-motion-fields{display:grid;gap:8px;padding:8px}
 [data-velora-layout=editor] .ve-motion-fields label{display:flex;align-items:center;justify-content:space-between;gap:8px}

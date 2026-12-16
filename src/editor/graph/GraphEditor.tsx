@@ -165,9 +165,9 @@ export function GraphEditor() {
         <button className="ve-btn" aria-pressed={shared} onClick={() => setShared(!shared)} title="One y-scale for every curve">Shared scale</button>
         <span style={{ color: "var(--ve-dim)" }}>Keyframe:</span>
         {(["linear", "ease", "continuous", "auto", "hold"] as const).map(name => <button key={name} className="ve-btn" disabled={keyIndex < 0} onClick={() => setHandleMode(name)}>{name}</button>)}
-        {keyRow?.smooth && <label>Track ease <select className="ve-input" style={{ width: 120 }} value={typeof keyTrack?.ease === "string" ? keyTrack.ease : ""}
+        {keyRow?.smooth && <label>Track ease <select className="ve-input" style={{ width: 120 }} value={typeof keyTrack?.ease === "string" ? keyTrack.ease : ""} title="Easing: how the value changes between keyframes. Velora cinematic is the default smooth curve."
           onChange={event => store.commit([{ op: "track.options", track: keyRow.address, ease: event.target.value || null } as EditOp], "Track ease")}>
-          <option value="">none</option>{EASING_NAMES.map(name => <option key={name} value={name}>{name}</option>)}</select></label>}
+          <option value="">none</option>{EASING_NAMES.map(name => <option key={name} value={name}>{name === "cinematic" ? "Velora cinematic" : name}</option>)}</select></label>}
       </div>
       <div ref={box} style={{ flex: 1, minHeight: 0, position: "relative" }}>
         {shown.length === 0 ? <p style={{ padding: 12, color: "var(--ve-dim)" }}>Select a numeric property or keyframes in the dope sheet to graph them.</p> :

@@ -11,6 +11,7 @@ import { Ruler } from "./Ruler";
 import { KeyGlyphShape, glyphLabel } from "./Keyframes";
 import { ClipBar, staggerHandleX } from "./ClipBar";
 import { GraphEditor } from "../graph/GraphEditor";
+import { EmptyState, timelineEmpty } from "../EmptyState";
 
 /** Timeline dock (05.1–05.3, 05.7): dope sheet or graph editor over one session cursor. Every gesture is
  * an EditOp: drags preview transient ops and commit once on release. Rows are virtualized; only keys in
@@ -294,6 +295,7 @@ export function Timeline() {
   api.cellKey = cellKey;
   api.focus = (row, key) => { if (!isSelected(row, key)) store.select({ keys: [{ track: row.address, atMs: key.atMs }], tracks: [row.address] }); setFocused({ track: row.address, value: key.value as number }); };
   const graph = state.ui.view === "graph";
+  const hasKeyframes = rows.some(row => row.kind === "property" && row.keys.length > 0);
   const visibleRows = rows.slice(visibleFirst, visibleLast);
   const inWindow = (key: RowKey) => key.time >= windowStart && key.time <= windowEnd;
   const selectedRow = visibleRows.findIndex(row => row.kind === "property" &&
@@ -302,20 +304,21 @@ export function Timeline() {
     visibleRows.findIndex(row => row.kind === "property" && row.keys.some(inWindow));
   return <div className="ve-panel" style={{ display: "flex", flexDirection: "column", height: "100%", minHeight: 0 }} data-velora-editor-timeline="">
     <div className="ve-tl-head" role="toolbar" aria-label="Timeline controls">
-      <button className="ve-btn" onClick={session.toggle} aria-label={session.playing ? "Pause" : "Play"}>{session.playing ? "❚❚" : "▶"}</button>
-      <button className="ve-btn" onClick={() => session.seek(0)} aria-label="Restart">↺</button>
+      <button className="ve-btn" onClick={session.toggle} aria-label={session.playing ? "Pause" : "Play"} title={session.playing ? "Pause the scene (Space)." : "Play the scene (Space)."}>{session.playing ? "❚❚" : "▶"}</button>
+      <button className="ve-btn" onClick={() => session.seek(0)} aria-label="Restart" title="Jump the playhead back to the start.">↺</button>
       <span className="ve-tc" aria-live="off" data-testid="editor-timecode">{timecode(session.timeMs, host.fps, framesOnly)} / {timecode(session.durationMs, host.fps, framesOnly)}</span>
-      <button className="ve-btn" aria-pressed={framesOnly} onClick={() => setFramesOnly(!framesOnly)} title="Show frames only">{host.fps} fps</button>
+      <button className="ve-btn" aria-pressed={framesOnly} onClick={() => setFramesOnly(!framesOnly)} title={`Frame rate: ${host.fps} fps. Press to show time as frames only.`}>{host.fps} fps</button>
       <span role="group" aria-label="Timeline view" style={{ display: "inline-flex", gap: 2 }}>
-        <button className="ve-btn" aria-pressed={!graph} onClick={() => store.setUi({ view: "dope" })}>Dope sheet</button>
-        <button className="ve-btn" aria-pressed={graph} onClick={() => store.setUi({ view: "graph" })}>Graph (G)</button>
+        <button className="ve-btn" aria-pressed={!graph} onClick={() => store.setUi({ view: "dope" })} title="Dope sheet: keyframes on a time grid.">Dope sheet</button>
+        <button className="ve-btn" aria-pressed={graph} onClick={() => store.setUi({ view: "graph" })} title="Graph editor: shape easing curves for the selected keyframes (G).">Graph (G)</button>
       </span>
-      <button className="ve-btn ve-icon" aria-label="Zoom out" onClick={() => controller.zoom(-1)}>−</button>
-      <button className="ve-btn ve-icon" aria-label="Zoom in" onClick={() => controller.zoom(1)}>+</button>
-      <button className="ve-btn" onClick={() => controller.zoom(0)}>Fit</button>
-      <button className="ve-btn" onClick={() => commandById("marker.add")!.run({ ...controller, state: store.getState() })} title="Add marker (M)">⚑ Marker</button>
-      <button className="ve-btn" onClick={() => controller.open("easing")} title="Easing library (E)">Easing</button>
+      <button className="ve-btn ve-icon" aria-label="Zoom out" onClick={() => controller.zoom(-1)} title="Zoom the timeline out (−).">−</button>
+      <button className="ve-btn ve-icon" aria-label="Zoom in" onClick={() => controller.zoom(1)} title="Zoom the timeline in (=).">+</button>
+      <button className="ve-btn" onClick={() => controller.zoom(0)} title={"Fit the whole scene in the timeline (\\)."}>Fit</button>
+      <button className="ve-btn" onClick={() => commandById("marker.add")!.run({ ...controller, state: store.getState() })} title="Add a marker at the playhead (M).">⚑ Marker</button>
+      <button className="ve-btn" onClick={() => controller.open("easing")} title="Easing library: apply and preview easing curves (E).">Easing</button>
     </div>
+    {!graph && !hasKeyframes && <EmptyState testId="timeline-empty">{timelineEmpty(rows.length)}</EmptyState>}
     {graph ? <GraphEditor/> : <div className="ve-tl" style={{ minHeight: 0 }}>
       <div className="ve-labels" role="presentation" onWheel={event => setScrollTop(Math.max(0, Math.min(Math.max(0, contentHeight - size.height + RULER_HEIGHT), scrollTop + event.deltaY)))}>
         {rows.slice(visibleFirst, visibleLast).map((row, offset) => {
@@ -385,9 +388,9 @@ function InlineKey({ row, keyframe, x, y, onClose }: { row: PropertyRow; keyfram
     onPointerDown={event => event.stopPropagation()} onKeyDown={event => { if (event.key === "Escape") onClose(); if (event.key === "Enter") apply(); event.stopPropagation(); }}>
     <label style={{ display: "grid", gap: 2 }}>Time (ms)<input className="ve-input" autoFocus value={time} onChange={event => setTime(event.target.value)}/></label>
     <label style={{ display: "grid", gap: 2 }}>Value<input className="ve-input" value={value} onChange={event => setValue(event.target.value)}/></label>
-    <label style={{ display: "grid", gap: 2 }}>Easing<select className="ve-input" value={easing} onChange={event => setEasing(event.target.value)}>
+    <label style={{ display: "grid", gap: 2 }}>Easing<select className="ve-input" value={easing} title="Easing: how the value changes between keyframes. Velora cinematic is the default smooth curve." onChange={event => setEasing(event.target.value)}>
       {easing === "custom" && <option value="custom">custom (keep)</option>}
-      {["auto", ...EASING_NAMES].map(name => <option key={name} value={name}>{name}</option>)}</select></label>
+      {["auto", ...EASING_NAMES].map(name => <option key={name} value={name}>{name === "cinematic" ? "Velora cinematic" : name}</option>)}</select></label>
     <div style={{ display: "flex", gap: 6, marginTop: 6 }}><button className="ve-btn" onClick={apply}>Apply</button><button className="ve-btn" onClick={onClose}>Cancel</button></div>
   </div>;
 }

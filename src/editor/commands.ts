@@ -17,7 +17,16 @@ import { groupOps } from "./group";
  * WHERE: Editor.tsx builds the controller and dispatches keydown through matchShortcut; panels run
  * commands by id. Edits go through intents and the store, never around them.
  */
-export type EditorPanel = "palette" | "easing" | "history" | "advisories" | "stagger" | "behaviors" | "camera-moves" | "presets" | "save-easing" | "timing" | "ungroup" | "source" | "agent";
+export type EditorPanel = "palette" | "help" | "easing" | "history" | "advisories" | "stagger" | "behaviors" | "camera-moves" | "presets" | "save-easing" | "timing" | "ungroup" | "source" | "agent";
+export type ShortcutPlatform = "mac" | "other";
+/** Which modifier notation the user's platform reads: ⌘ on Apple devices, Ctrl everywhere else. */
+export function shortcutPlatform(userAgent: string = typeof navigator === "undefined" ? "" : navigator.userAgent): ShortcutPlatform {
+  return /Macintosh|Mac OS X|iPhone|iPad|iPod/i.test(userAgent) ? "mac" : "other";
+}
+/** Render a registry shortcut for one platform: only the Mod token changes (Mod+K → ⌘+K / Ctrl+K); every other token stays verbatim. */
+export function formatShortcut(shortcut: string, platform: ShortcutPlatform): string {
+  return shortcut.split("+").map(token => token === "Mod" ? (platform === "mac" ? "⌘" : "Ctrl") : token).join("+");
+}
 export type EditorController = {
   store: EditorStore;
   state: EditorState;
@@ -104,6 +113,7 @@ function clipStart(doc: ReturnType<EditorStore["committed"]>, id: string): numbe
 export const EDITOR_COMMANDS: readonly EditorCommand[] = Object.freeze([
   { id: "agent.ask", effects: "ui-only", label: "Ask agent", group: "General", shortcuts: [], enabled: always, run: c => c.open("agent") },
   { id: "palette.open", effects: "ui-only", label: "Command palette", group: "General", shortcuts: ["Mod+K"], enabled: always, run: c => c.open("palette") },
+  { id: "help.open", effects: "ui-only", label: "Help and shortcuts", group: "General", shortcuts: ["?"], enabled: always, run: c => c.open("help") },
   { id: "source.open", effects: "ui-only", label: "Open JSX source outline", group: "Source", shortcuts: [], enabled: always, run: c => c.open("source") },
   { id: "history.undo", effects: ["restore"], label: "Undo", group: "General", shortcuts: ["Mod+Z"], enabled: s => s.undo.length > 0, run: c => c.store.undo() },
   { id: "history.redo", effects: ["restore"], label: "Redo", group: "General", shortcuts: ["Mod+Shift+Z", "Ctrl+Y"], enabled: s => s.redo.length > 0, run: c => c.store.redo() },
