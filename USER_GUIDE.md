@@ -295,6 +295,7 @@ Run `npx velora edit --scene <id>` while your dev server is running. It opens th
 - **Inspector** (right): click ⏱ to animate a property, then type values or drag-scrub fields; the value at the playhead shows in italics while interpolating. ◀ ◆ ▶ jump between and toggle keyframes.
 - **Timeline** (bottom): drag keyframes (snapping to frames, the playhead, markers and other keys; Shift suspends), Alt-drag to retime a selection, drag clip bars, press G for the graph editor and E for the easing library.
 - **Saving**: every gesture saves to `src/velora/scenes/<id>.scene.json`; Ctrl/⌘+Z undoes exactly. If an agent or your IDE changes the file, the editor rebases or shows **Changed on disk**.
+- **Help (`?`)**: open the shortcut sheet for every editor command, grouped by area and formatted for your platform, plus a glossary of terms like dope sheet, auto-key and easing.
 
 1. Select a layer, click **Animate** beside a property, and move the playhead. Enter a new value to add a second keyframe. Select the first key, then press F9 to ease the outgoing segment.
 2. Press G to open the Graph Editor. Drag the outgoing and incoming handles to shape the timing. Use the value graph to check the endpoints and the speed graph to inspect how the move settles.
