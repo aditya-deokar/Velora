@@ -77,7 +77,7 @@ test("the copied export command strips Edit mode and the bridge fragment", async
 test("read-only Edit mode keeps edits in memory and offers the command", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
   await page.goto(`/tests/preview/fixture.html?mode=editor&velora-scene=editable&velora-edit=1`);
-  await expect(page.getByTestId("editor-save-state")).toHaveText("○ Not saved (no bridge)");
+  await expect(page.getByTestId("editor-save-state")).toHaveText("○ Not saved: read-only");
   await page.locator('[data-item="dashboard"]').click();
   await page.getByLabel("x value", { exact: true }).fill("50");
   await page.getByLabel("x value", { exact: true }).press("Enter");
