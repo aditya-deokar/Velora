@@ -48,6 +48,11 @@ test("help dialog opens with ? and from the toolbar, and Escape returns focus", 
   await expect(help).toBeVisible();
   await expect(help.getByRole("heading", { name: "Shortcuts", exact: true })).toBeVisible();
   expect(await page.locator("[data-velora-editor-toolbar] button").evaluateAll(buttons => buttons.map(button => button.getAttribute("title") ?? ""))).not.toContain("");
+  // Shortcuts do not reach the editor behind the modal.
+  const animated = page.getByRole("button", { name: "Animated", exact: true });
+  const pressed = await animated.getAttribute("aria-pressed");
+  await page.keyboard.press("u");
+  await expect(animated).toHaveAttribute("aria-pressed", pressed ?? "false");
   await page.keyboard.press("Escape");
   await expect(help).toHaveCount(0);
   // Escape closes only the dialog: the global Escape command did not clear the selection.
@@ -58,6 +63,12 @@ test("help dialog opens with ? and from the toolbar, and Escape returns focus", 
   await page.keyboard.press("Escape");
   await expect(help).toHaveCount(0);
   await expect(button).toBeFocused();
+  // Phone width: the Terms list wraps long easing names instead of overflowing the dialog.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.keyboard.press("?");
+  await expect(help).toBeVisible();
+  expect(await help.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
 });
 
 async function tabTo(page: Page, selector: string) {

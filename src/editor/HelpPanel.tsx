@@ -19,8 +19,8 @@ export function Help({ onClose }: { onClose(): void }) {
   }, []);
   return <dialog ref={ref} aria-label="Help and shortcuts" data-velora-preview-chrome=""
     onCancel={event => { event.preventDefault(); event.stopPropagation(); onClose(); }}
-    onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onClose(); } }}
-    style={{ boxSizing: "border-box", width: "min(640px, 92vw)", maxHeight: "85vh", overflow: "auto", color: "#f5f5f8", background: "#202229", border: "1px solid #7b8191", borderRadius: 8, padding: 16, font: "14px/1.5 system-ui, sans-serif" }}>
+    onKeyDown={event => { event.stopPropagation(); if (event.key === "Escape") { event.preventDefault(); onClose(); } }}
+    style={{ boxSizing: "border-box", width: "min(640px, 92vw)", maxHeight: "85vh", overflow: "auto", overflowWrap: "anywhere", color: "#f5f5f8", background: "#202229", border: "1px solid #7b8191", borderRadius: 8, padding: 16, font: "14px/1.5 system-ui, sans-serif" }}>
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
       <h2 style={{ margin: 0, fontSize: 16 }}>Help and shortcuts</h2>
       <button className="ve-btn" onClick={onClose}>Close</button>
