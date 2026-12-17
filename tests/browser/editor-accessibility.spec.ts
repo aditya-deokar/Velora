@@ -35,6 +35,42 @@ test("scene editor panels pass the axe rule set", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Ask agent", exact: true })).toBeFocused();
 });
 
+test("help dialog opens with ? and from the toolbar, and Escape returns focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.goto(entry);
+  await expect(page.getByTestId("editor-save-state")).toBeVisible();
+  const help = page.getByRole("dialog", { name: "Help and shortcuts" });
+  const caption = page.locator('[data-item="caption"]');
+  await caption.click();
+  const captionItem = caption.locator("xpath=ancestor::li[1]");
+  await expect(captionItem).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("?");
+  await expect(help).toBeVisible();
+  await expect(help.getByRole("heading", { name: "Shortcuts", exact: true })).toBeVisible();
+  expect(await page.locator("[data-velora-editor-toolbar] button").evaluateAll(buttons => buttons.map(button => button.getAttribute("title") ?? ""))).not.toContain("");
+  // Shortcuts do not reach the editor behind the modal.
+  const animated = page.getByRole("button", { name: "Animated", exact: true });
+  const pressed = await animated.getAttribute("aria-pressed");
+  await page.keyboard.press("u");
+  await expect(animated).toHaveAttribute("aria-pressed", pressed ?? "false");
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+  // Escape closes only the dialog: the global Escape command did not clear the selection.
+  await expect(captionItem).toHaveAttribute("aria-selected", "true");
+  const button = page.getByRole("button", { name: "Help (?)" });
+  await button.click();
+  await expect(help).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+  await expect(button).toBeFocused();
+  // Phone width: the Terms list wraps long easing names instead of overflowing the dialog.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.keyboard.press("?");
+  await expect(help).toBeVisible();
+  expect(await help.evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth)).toBe(true);
+  await page.keyboard.press("Escape");
+});
+
 async function tabTo(page: Page, selector: string) {
   for (let i = 0; i < 150; i++) {
     if (await page.evaluate(selector => document.activeElement?.matches(selector), selector)) return;

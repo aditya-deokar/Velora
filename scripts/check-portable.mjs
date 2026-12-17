@@ -139,7 +139,7 @@ try{
   await page.getByRole('button',{name:'Animate x',exact:true}).click();
   await expect(page.getByRole('gridcell',{name:/camera x, keyframe at 0\.00 s/})).toBeVisible();
   if(kind==='react'){
-   await expect(page.getByTestId('editor-save-state')).toHaveText('○ Not saved (no bridge)');
+   await expect(page.getByTestId('editor-save-state')).toHaveText('○ Not saved: read-only');
    await page.getByRole('button',{name:'Copy as command',exact:true}).click();
    assert.match(await page.evaluate(()=>navigator.clipboard.readText()),/velora edit apply --scene 'survey' --ops - --write/);
    assert.deepEqual(JSON.parse(await readFile(sceneFile,'utf8')).definition.motion.tracks,[]);

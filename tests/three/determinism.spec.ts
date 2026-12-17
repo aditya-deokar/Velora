@@ -46,7 +46,7 @@ test("the product GLB settles and absolute mixer time survives backward capture 
   await seek(page, 2100);
   expect(await canvasHash(page)).toBe(first);
   await page.goto("/tests/fixtures/three.html?orbit&velora-scene=product-orbit&velora-edit=1");
-  await expect(page.getByTestId("editor-save-state")).toHaveText("○ Not saved (no bridge)");
+  await expect(page.getByTestId("editor-save-state")).toHaveText("○ Not saved: read-only");
   await seek(page, 2100);
   expect(await canvasHash(page)).toBe(first);
   test.info().annotations.push({ type: "product-orbit PNG SHA-256", description: first });
